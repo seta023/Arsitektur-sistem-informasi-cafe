@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rinduni Cafe - Self Service Order (To-Be v2)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Gaya khusus saat Mode Lansia 50+ diaktifkan */
+        body.elderly-mode {
+            font-size: 1.25rem;
+        }
+        body.elderly-mode .menu-title {
+            font-size: 1.35rem;
+            font-weight: 800;
+        }
+        body.elderly-mode .menu-price {
+            font-size: 1.25rem;
+        }
+        body.elderly-mode button {
+            padding-top: 0.85rem;
+            padding-bottom: 0.85rem;
+            font-size: 1.15rem;
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 font-sans pb-24">
+
+    <!-- Header & Navigasi -->
+    <header class="bg-amber-900 text-white sticky top-0 z-40 shadow-md">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-bold tracking-wide">☕ Rinduni Cafe</h1>
+                <p class="text-xs text-amber-200">Jagakarsa • Self-Service Order v2</p>
+            </div>
+            <div class="flex gap-2">
+                <button id="toggleElderly" onclick="toggleElderlyMode()" class="bg-amber-100 text-amber-950 px-3 py-1.5 rounded-lg text-xs font-bold shadow hover:bg-white transition flex items-center gap-1">
+                    <i class="fas fa-text-height"></i> <span>Mode Lansia 50+</span>
+                </button>
+                <a href="kasir.html" class="bg-amber-700 hover:bg-amber-600 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+                    <i class="fas fa-desktop"></i> <span>Sistem Internal</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Banner Promo TikTok / Live Music & Klaim Voucher -->
+    <div class="max-w-3xl mx-auto px-4 mt-4">
+        <div class="bg-gradient-to-r from-amber-800 to-amber-600 text-white p-4 rounded-xl shadow flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div class="space-y-1.5">
+                <span class="bg-amber-950 text-amber-200 text-xs px-2 py-0.5 rounded font-semibold">LIVE MUSIC JUMAT & SABTU</span>
+                <h2 class="font-bold text-lg">Nongkrong Asik & Harga Warkop!</h2>
+                <p class="text-xs text-amber-100">Follow sosial media kami & klaim voucher diskon langsung:</p>
+                
+                <div class="flex flex-wrap gap-2 pt-1">
+                    <a href="https://www.tiktok.com/@rindu.nicafe" target="_blank" class="bg-black/80 hover:bg-black text-white px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+                        <i class="fab fa-tiktok"></i> <span>@rindu.nicafe</span>
+                    </a>
+                    <a href="https://www.instagram.com/rindunicafe" target="_blank" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-90 text-white px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+                        <i class="fab fa-instagram"></i> <span>@rindunicafe</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="flex sm:flex-col gap-2 w-full sm:w-auto">
+                <button id="btnClaimPromo" onclick="openPromoModal()" class="flex-1 bg-yellow-400 hover:bg-yellow-300 text-amber-950 px-3 py-2 rounded-lg text-xs font-extrabold shadow transition flex items-center justify-center gap-1">
+                    <i class="fas fa-ticket-alt"></i> <span>Klaim Voucher Rp 2.000</span>
+                </button>
+                <button onclick="openStatusModal()" class="flex-1 bg-white/95 text-amber-900 px-3 py-2 rounded-lg text-xs font-bold shadow hover:bg-white flex items-center justify-center gap-1">
+                    <i class="fas fa-receipt"></i> <span>Riwayat & Status</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Kategori -->
+    <div class="max-w-3xl mx-auto px-4 mt-5">
+        <div class="flex gap-2 overflow-x-auto pb-2" id="categoryTabs">
+            <button onclick="filterMenu('all', this)" class="tab-btn bg-amber-900 text-white px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap">Semua Menu</button>
+            <button onclick="filterMenu('kopi', this)" class="tab-btn bg-white text-stone-700 border px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap">Kopi Signature</button>
+            <button onclick="filterMenu('non-kopi', this)" class="tab-btn bg-white text-stone-700 border px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap">Non-Kopi & Warkop</button>
+            <button onclick="filterMenu('camilan', this)" class="tab-btn bg-white text-stone-700 border px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap">Camilan</button>
+        </div>
+    </div>
+
+    <!-- Daftar Menu -->
+    <main class="max-w-3xl mx-auto px-4 mt-4">
+        <div id="menuGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+    </main>
+
+    <!-- Floating Bar Keranjang -->
+    <div id="cartBar" class="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg p-4 hidden z-40">
+        <div class="max-w-3xl mx-auto flex justify-between items-center">
+            <div>
+                <p class="text-xs text-stone-500"><span id="cartCount" class="font-bold text-amber-900">0</span> Item dipilih</p>
+                <p class="text-lg font-bold text-stone-900" id="cartTotal">Rp 0</p>
+            </div>
+            <button onclick="openCheckoutModal()" class="bg-amber-900 hover:bg-amber-800 text-white px-6 py-3 rounded-xl font-bold shadow-md transition">
+                Lanjut Pesan <i class="fas fa-arrow-right ml-1"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Checkout (Privacy-by-Design: Tanpa No HP/Email) -->
+    <div id="checkoutModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-lg font-bold">Konfirmasi Pesanan</h3>
+                <button onclick="closeModal('checkoutModal')" class="text-stone-400 hover:text-stone-700"><i class="fas fa-times text-xl"></i></button>
+            </div>
+
+            <div id="checkoutItems" class="my-4 space-y-2 text-sm border-b pb-3"></div>
+
+            <form id="orderForm" onsubmit="submitOrder(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Nama Pemesan *</label>
+                    <input type="text" id="customerName" required placeholder="Contoh: Budi" class="w-full border rounded-lg px-3 py-2.5 focus:outline-amber-800">
+                    <p class="text-xs text-stone-500 mt-1"><i class="fas fa-shield-alt text-green-600"></i> Kami tidak meminta No. HP/Email demi privasi Anda.</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Nomor Meja / Zona *</label>
+                    <select id="tableNumber" required class="w-full border rounded-lg px-3 py-2.5 focus:outline-amber-800">
+                        <option value="Meja 01 (Reguler)">Meja 01 (Area Reguler)</option>
+                        <option value="Meja 02 (Reguler)">Meja 02 (Area Reguler)</option>
+                        <option value="Meja 03 (Zona Live Music)">Meja 03 (Zona Live Music)</option>
+                        <option value="Meja 04 (Zona Live Music)">Meja 04 (Zona Live Music)</option>
+                        <option value="Takeaway">Bungkus (Takeaway)</option>
+                    </select>
+                </div>
+                <div class="bg-amber-50 p-3 rounded-lg border border-amber-200 text-xs text-amber-900">
+                    <strong>Metode Pembayaran:</strong> QRIS Statis Rinduni Cafe (Bebas biaya admin tambahan) atau Tunai di Kasir.
+                </div>
+                <button type="submit" class="w-full bg-amber-900 hover:bg-amber-800 text-white py-3 rounded-xl font-bold shadow">
+                    Kirim Pesanan & Tampilkan QRIS
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Struk Digital, QRIS Statis & Tautan Google Maps Review -->
+    <div id="receiptModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl text-center max-h-[90vh] overflow-y-auto">
+            <div class="w-12 h-12 bg-green-100 text-green-700 rounded-full flex items-center justify-center mx-auto mb-2">
+                <i class="fas fa-check text-xl"></i>
+            </div>
+            <h3 class="text-lg font-bold">Struk Digital & Pembayaran</h3>
+            <p class="text-xs text-stone-500 mb-3">Silakan scan QRIS di bawah ini & tunggu verifikasi kasir. Pantau status pesanan pada menu <strong>Riwayat & Status</strong>.</p>
+
+            <div class="border-2 border-dashed border-stone-300 rounded-xl p-4 bg-stone-50 mb-4">
+                <p class="text-xs font-bold text-stone-600 mb-2">QRIS STATIS RINDUNI CAFE</p>
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=QRIS-STATIS-RINDUNI-CAFE" alt="QRIS Rinduni Cafe" class="mx-auto rounded">
+                <p class="text-base font-extrabold mt-2 text-amber-900" id="receiptTotal">Rp 0</p>
+                <p class="text-xs text-stone-600 font-semibold" id="receiptInfo">Pemesan: - | Meja: -</p>
+            </div>
+
+            <!-- Pengganti In-App Rating sesuai Kebijakan Owner -->
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 mb-4 text-left flex items-center justify-between gap-2">
+                <div>
+                    <p class="text-xs font-bold text-blue-900">Puas dengan layanan kami?</p>
+                    <p class="text-[11px] text-blue-700">Bantu ulas Rinduni Cafe di Google Maps.</p>
+                </div>
+                <a href="https://maps.google.com/?q=Rinduni+Cafe+Jagakarsa" target="_blank" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap shadow">
+                    <i class="fas fa-map-marker-alt mr-1"></i> Ulas G-Maps
+                </a>
+            </div>
+
+            <button onclick="closeModal('receiptModal')" class="w-full bg-stone-800 text-white py-2.5 rounded-xl font-semibold">
+                Tutup & Pantau Status
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Cek Status Pesanan -->
+    <div id="statusModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="text-lg font-bold">Riwayat & Status Self-Service</h3>
+                <button onclick="closeModal('statusModal')" class="text-stone-400 hover:text-stone-700"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div id="customerStatusList" class="space-y-3 max-h-80 overflow-y-auto text-sm"></div>
+        </div>
+    </div>
+
+    <!-- Modal Klaim Voucher Follow Sosmed -->
+    <div id="promoModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-3 mb-3">
+                <h3 class="text-lg font-bold text-amber-900"><i class="fas fa-gift mr-1"></i> Klaim Voucher Follow</h3>
+                <button onclick="closeModal('promoModal')" class="text-stone-400 hover:text-stone-700"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <p class="text-xs text-stone-600 mb-3">Dapatkan potongan langsung <strong>Rp 2.000</strong> dengan mengikuti akun TikTok atau Instagram Rinduni Cafe:</p>
+            
+            <div class="flex gap-2 mb-4">
+                <a href="https://www.tiktok.com/@rindu.nicafe" target="_blank" class="flex-1 bg-stone-900 text-white py-2 rounded-lg text-xs font-bold text-center hover:bg-black">
+                    <i class="fab fa-tiktok mr-1"></i> Follow @rindu.nicafe
+                </a>
+                <a href="https://www.instagram.com/rindunicafe" target="_blank" class="flex-1 bg-pink-600 text-white py-2 rounded-lg text-xs font-bold text-center hover:bg-pink-700">
+                    <i class="fab fa-instagram mr-1"></i> Follow @rindunicafe
+                </a>
+            </div>
+
+            <form onsubmit="claimPromoVoucher(event)" class="space-y-3 text-sm">
+                <div>
+                    <label class="block font-semibold mb-1">Platform yang Di-follow</label>
+                    <select id="promoPlatform" class="w-full border rounded-lg px-3 py-2">
+                        <option value="TikTok (@rindu.nicafe)">TikTok (@rindu.nicafe)</option>
+                        <option value="Instagram (@rindunicafe)">Instagram (@rindunicafe)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Username Akun Anda *</label>
+                    <input type="text" id="socialUsername" required placeholder="Contoh: @budi_santoso" class="w-full border rounded-lg px-3 py-2">
+                    <p class="text-[11px] text-stone-500 mt-1">*Tunjukkan layar bukti follow ke kasir saat verifikasi.</p>
+                </div>
+                <button type="submit" class="w-full bg-amber-900 hover:bg-amber-800 text-white py-2.5 rounded-xl font-bold shadow">
+                    Aktifkan Voucher Diskon Rp 2.000
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

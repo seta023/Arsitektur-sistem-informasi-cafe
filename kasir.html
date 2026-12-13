@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Internal - Rinduni Cafe (To-Be RBAC)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-stone-100 text-stone-800 font-sans pb-16">
+
+    <!-- Header Sistem Internal -->
+    <header class="bg-stone-900 text-white sticky top-0 z-40 shadow-md">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+            <div>
+                <h1 class="text-lg font-bold">🖥️ Sistem Operasional Rinduni Cafe</h1>
+                <p class="text-xs text-stone-400">Shift 17.00 - 23.00 WIB • RBAC: Admin Shift vs Super Admin</p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="playNotificationSound()" class="bg-stone-700 hover:bg-stone-600 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1" title="Uji Suara Notifikasi Pesanan">
+                    <i class="fas fa-volume-up text-amber-400"></i> <span>Tes Audio</span>
+                </button>
+                <a href="index.html" class="bg-amber-700 hover:bg-amber-600 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+                    <i class="fas fa-mobile-alt"></i> <span>Web Pelanggan</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Navigasi Modul Internal (Role-Based Access Control) -->
+        <div class="bg-stone-800 border-t border-stone-700">
+            <div class="max-w-5xl mx-auto px-4 flex gap-1 overflow-x-auto text-xs font-bold">
+                <button onclick="switchInternalTab('orderHub', this)" class="internal-tab px-4 py-3 border-b-2 border-amber-400 text-amber-400 whitespace-nowrap">
+                    <i class="fas fa-concierge-bell mr-1"></i> 1. Order Hub & Kasir
+                </button>
+                <button onclick="switchInternalTab('kitchenStock', this)" class="internal-tab px-4 py-3 border-b-2 border-transparent text-stone-300 hover:text-white whitespace-nowrap">
+                    <i class="fas fa-boxes mr-1"></i> 2. Tim Dapur & Stok Opname
+                </button>
+                <button onclick="switchInternalTab('attendance', this)" class="internal-tab px-4 py-3 border-b-2 border-transparent text-stone-300 hover:text-white whitespace-nowrap">
+                    <i class="fas fa-map-marker-alt mr-1"></i> 3. Absensi GPS & Swafoto
+                </button>
+                <button onclick="requestSuperAdminAccess(this)" class="internal-tab px-4 py-3 border-b-2 border-transparent text-yellow-300 hover:text-yellow-200 whitespace-nowrap ml-auto">
+                    <i class="fas fa-lock mr-1"></i> 4. Super Admin (Pak Aryo)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 mt-6">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: ORDER HUB & KASIR (ADMIN BIASA - TANPA LAPORAN OMZET) -->
+        <!-- ========================================================= -->
+        <section id="tab-orderHub" class="tab-section space-y-4">
+            <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl flex flex-wrap justify-between items-center gap-2 text-xs text-amber-900">
+                <span><i class="fas fa-shield-alt text-amber-700 mr-1"></i> <strong>Mode Admin Karyawan:</strong> Laporan omzet & laba bersih disembunyikan sesuai kebijakan RBAC pemilik.</span>
+                <div class="flex gap-2">
+                    <button onclick="openManualOrderModal()" class="bg-amber-800 hover:bg-amber-900 text-white px-3 py-2 rounded-lg font-bold shadow">
+                        <i class="fas fa-plus mr-1"></i> Input Tunai Lansia / GoFood / ShopeeFood
+                    </button>
+                    <button onclick="resetDemoData()" class="bg-white border border-stone-300 text-stone-600 hover:text-red-600 px-3 py-2 rounded-lg font-semibold">
+                        Reset Demo
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 space-y-3">
+                    <h2 class="font-bold text-base text-stone-800">Antrean Pesanan & Verifikasi QRIS Statis (EDC)</h2>
+                    <div id="cashierOrderList" class="space-y-3"></div>
+                </div>
+
+                <!-- Ringkasan Stok Real-time di Layar Kasir -->
+                <div class="space-y-4">
+                    <div class="bg-white p-4 rounded-xl shadow-sm border">
+                        <h3 class="font-bold text-sm text-stone-800 mb-3"><i class="fas fa-exclamation-triangle text-amber-600 mr-1"></i> Pantauan Stok Real-Time</h3>
+                        <div id="stockList" class="space-y-2 text-sm"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: TIM DAPUR, STOK OPNAME & DAFTAR BELANJA PEMASOK     -->
+        <!-- ========================================================= -->
+        <section id="tab-kitchenStock" class="tab-section hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Daftar Belanja Otomatis (Low-Stock Alert ke Tim Dapur) -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border">
+                    <h3 class="font-bold text-base text-stone-800 mb-1"><i class="fas fa-shopping-basket text-amber-800 mr-1"></i> Daftar Belanja Otomatis Tim Dapur</h3>
+                    <p class="text-xs text-stone-500 mb-4">Bahan baku di bawah batas minimum otomatis masuk ke daftar pengadaan Tim Dapur.</p>
+                    <div id="kitchenShoppingList" class="space-y-2 mb-4"></div>
+
+                    <form onsubmit="submitRestockPurchase(event)" class="border-t pt-4 space-y-3 text-xs">
+                        <h4 class="font-bold text-sm text-stone-700">Catat Pembelian Bahan & Pemasok</h4>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block font-semibold mb-1">Bahan Dibeli</label>
+                                <select id="restockKey" class="w-full border rounded-lg px-2.5 py-2"></select>
+                            </div>
+                            <div>
+                                <label class="block font-semibold mb-1">Jumlah Tambah</label>
+                                <input type="number" id="restockQty" value="20" min="1" required class="w-full border rounded-lg px-2.5 py-2">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block font-semibold mb-1">Pemasok / Toko</label>
+                                <select id="restockSupplier" class="w-full border rounded-lg px-2.5 py-2">
+                                    <option value="Toko Kopi Nusantara (Shopee)">Toko Kopi Nusantara (Shopee)</option>
+                                    <option value="Agen Cireng & Frozen Jagakarsa">Agen Cireng Jagakarsa</option>
+                                    <option value="Grosir Sembako Pasar Lenteng">Grosir Sembako Lenteng</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-semibold mb-1">Total Nota (Rp)</label>
+                                <input type="number" id="restockCost" value="50000" required class="w-full border rounded-lg px-2.5 py-2">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-green-700 hover:bg-green-800 text-white py-2.5 rounded-lg font-bold">
+                            Simpan Nota Belanja & Tambah Stok
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Stok Opname Awal Shift -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border">
+                    <h3 class="font-bold text-base text-stone-800 mb-1"><i class="fas fa-clipboard-check text-amber-800 mr-1"></i> Stok Opname Awal Shift (17:00 WIB)</h3>
+                    <p class="text-xs text-stone-500 mb-4">Pencocokan stok fisik vs sistem saat karyawan mahasiswa datang.</p>
+                    <div id="opnameFormList" class="space-y-3 text-xs"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: ABSENSI GPS + SWAFOTO (ANTI FAKE-GPS)              -->
+        <!-- ========================================================= -->
+        <section id="tab-attendance" class="tab-section hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-5 rounded-xl shadow-sm border">
+                    <h3 class="font-bold text-base text-stone-800 mb-1"><i class="fas fa-user-check text-amber-800 mr-1"></i> Absensi Shift (GPS + Swafoto)</h3>
+                    <p class="text-xs text-stone-500 mb-4">Validasi koordinat lokasi Rinduni Cafe Jagakarsa & swafoto untuk mencegah fake GPS.</p>
+
+                    <form onsubmit="submitAttendance(event)" class="space-y-3 text-xs">
+                        <div>
+                            <label class="block font-semibold mb-1">Nama Karyawan Mahasiswa</label>
+                            <select id="attEmployeeName" class="w-full border rounded-lg px-3 py-2">
+                                <option value="Rizki (Smt 8 - Kasir/Barista)">Rizki (Smt 8 - Kasir/Barista)</option>
+                                <option value="Nadia (Smt 6 - Barista/Medsos)">Nadia (Smt 6 - Barista/Medsos)</option>
+                                <option value="Fajar (Smt 6 - Kasir)">Fajar (Smt 6 - Kasir)</option>
+                            </select>
+                        </div>
+                        <div class="bg-stone-50 p-3 rounded-lg border flex justify-between items-center">
+                            <div>
+                                <p class="font-bold text-stone-700">Koordinat Lokasi Kafe:</p>
+                                <p class="text-stone-500" id="gpsCoords">-6.334812, 106.821409 (Radius Valid: 12m)</p>
+                            </div>
+                            <span class="bg-green-100 text-green-800 px-2 py-1 rounded font-bold">GPS Valid</span>
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Unggah / Ambil Swafoto Shift</label>
+                            <input type="file" accept="image/*" capture="user" class="w-full border rounded-lg p-2 bg-stone-50">
+                        </div>
+                        <button type="submit" class="w-full bg-amber-900 hover:bg-amber-800 text-white py-2.5 rounded-lg font-bold">
+                            Rekam Absensi Masuk Shift
+                        </button>
+                    </form>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl shadow-sm border">
+                    <h3 class="font-bold text-base text-stone-800 mb-3">Log Kehadiran Shift Hari Ini</h3>
+                    <div id="attendanceLogList" class="space-y-2 text-xs"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: SUPER ADMIN (KHUSUS PAK ARYO - PIN: 1234)          -->
+        <!-- ========================================================= -->
+        <section id="tab-superAdmin" class="tab-section hidden space-y-6">
+            <div class="bg-stone-900 text-white p-4 rounded-xl flex flex-wrap justify-between items-center gap-3">
+                <div>
+                    <span class="bg-yellow-500 text-stone-950 text-[10px] px-2 py-0.5 rounded font-extrabold">SUPER ADMIN ACCESS</span>
+                    <h2 class="text-lg font-bold mt-1">Dashboard Keuangan & Tata Kelola (Pak Aryo)</h2>
+                    <p class="text-xs text-stone-400">Rekonsiliasi Rekening Kafe (Reset Tgl 1) • Arsip & Purge 6 Bulanan</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="exportReportCSV()" class="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg text-xs font-bold">
+                        <i class="fas fa-file-csv mr-1"></i> Ekspor CSV/Excel
+                    </button>
+                    <button onclick="archiveAndPurge6Months()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-lg text-xs font-bold">
+                        <i class="fas fa-archive mr-1"></i> Archive & Purge 6 Bln
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kartu Ringkasan Laba-Rugi -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-4 rounded-xl border shadow-sm">
+                    <p class="text-xs text-stone-500 font-semibold">Total Pemasukan Tercatat</p>
+                    <p class="text-2xl font-extrabold text-green-700 mt-1" id="saGrossRevenue">Rp 0</p>
+                    <p class="text-[11px] text-stone-400 mt-1" id="saOrderStats">0 Transaksi Valid</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl border shadow-sm">
+                    <p class="text-xs text-stone-500 font-semibold">Pengeluaran, Kasbon & Gaji</p>
+                    <p class="text-2xl font-extrabold text-red-600 mt-1" id="saTotalExpenses">Rp 0</p>
+                    <p class="text-[11px] text-stone-400 mt-1">Listrik tgl 6, Belanja tgl 14, Gaji tgl 28</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl border shadow-sm">
+                    <p class="text-xs text-stone-500 font-semibold">Estimasi Saldo Bersih Rekening Kafe</p>
+                    <p class="text-2xl font-extrabold text-amber-900 mt-1" id="saNetProfit">Rp 0</p>
+                    <p class="text-[11px] text-stone-400 mt-1">Bebas Sewa • Siap Tutup Buku Tgl 1</p>
+                </div>
+            </div>
+
+            <!-- Input Pengeluaran / Kasbon & Daftar Mutasi -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-5 rounded-xl border shadow-sm">
+                    <h3 class="font-bold text-sm text-stone-800 mb-3">Catat Pengeluaran Operasional / Kasbon / Gaji</h3>
+                    <form onsubmit="submitExpense(event)" class="space-y-3 text-xs">
+                        <div>
+                            <label class="block font-semibold mb-1">Kategori Transaksi</label>
+                            <select id="expCategory" class="w-full border rounded-lg px-3 py-2">
+                                <option value="Listrik & Internet Oxygen (Tgl 6)">Listrik & Internet Oxygen (Rutin Tgl 6)</option>
+                                <option value="Belanja Bahan Baku Dapur (Tgl 14)">Belanja Bahan Baku Dapur (Rutin Tgl 14)</option>
+                                <option value="Kasbon Mingguan Karyawan">Kasbon Mingguan Karyawan</option>
+                                <option value="Gaji Bulanan Karyawan (Tgl 28/29)">Gaji Bulanan Karyawan (Tgl 28/29)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Keterangan</label>
+                            <input type="text" id="expNote" required placeholder="Contoh: Kasbon Rizki / Token Listrik" class="w-full border rounded-lg px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Nominal (Rp)</label>
+                            <input type="number" id="expAmount" required placeholder="Contoh: 300000" class="w-full border rounded-lg px-3 py-2">
+                        </div>
+                        <button type="submit" class="w-full bg-stone-800 hover:bg-stone-900 text-white py-2.5 rounded-lg font-bold">
+                            Simpan ke Buku Kas Kafe
+                        </button>
+                    </form>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl border shadow-sm">
+                    <h3 class="font-bold text-sm text-stone-800 mb-3">Riwayat Pengeluaran & Arsip Bulanan</h3>
+                    <div id="expenseList" class="space-y-2 text-xs max-h-64 overflow-y-auto"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal Input Pesanan Manual (Lansia Tunai / GoFood / ShopeeFood) -->
+    <div id="manualOrderModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="text-lg font-bold">Input Pesanan Manual / Delivery</h3>
+                <button onclick="closeModal('manualOrderModal')" class="text-stone-400 hover:text-stone-700"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <form onsubmit="submitManualOrder(event)" class="space-y-3 text-sm">
+                <div>
+                    <label class="block font-semibold mb-1">Sumber Pesanan (Channel)</label>
+                    <select id="manualChannel" onchange="updateManualMenuPrices()" class="w-full border rounded-lg px-3 py-2">
+                        <option value="Tunai (Kasir / Lansia)">Tunai di Kasir (Bantuan Lansia — Harga Normal)</option>
+                        <option value="GoFood">GoFood (Harga Delivery +25% Kompensasi Komisi)</option>
+                        <option value="ShopeeFood">ShopeeFood (Harga Delivery +25% Kompensasi Komisi)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Nama Pemesan / ID Driver</label>
+                    <input type="text" id="manualName" required placeholder="Contoh: Ibu Siti / Driver GoFood #41" class="w-full border rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Pilih Menu</label>
+                    <select id="manualMenuSelect" class="w-full border rounded-lg px-3 py-2"></select>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Jumlah (Porsi/Cup)</label>
+                    <input type="number" id="manualQty" value="1" min="1" max="20" required class="w-full border rounded-lg px-3 py-2">
+                </div>
+                <button type="submit" class="w-full bg-amber-900 hover:bg-amber-800 text-white py-2.5 rounded-xl font-bold mt-2">
+                    Simpan Pesanan & Potong Stok
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Pembatalan (Void) Wajib Alasan -->
+    <div id="voidModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-3 mb-3">
+                <h3 class="text-lg font-bold text-red-700"><i class="fas fa-exclamation-triangle mr-1"></i> Batalkan Pesanan (Void)</h3>
+                <button onclick="closeModal('voidModal')" class="text-stone-400 hover:text-stone-700"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <p class="text-xs text-stone-600 mb-3">Sesuai SOP baru, pembatalan tidak boleh lisan. Wajib mencatat alasan untuk audit trail.</p>
+            <form onsubmit="confirmVoidOrder(event)" class="space-y-3 text-sm">
+                <input type="hidden" id="voidOrderId">
+                <div>
+                    <label class="block font-semibold mb-1">Alasan Pembatalan *</label>
+                    <select id="voidReason" required class="w-full border rounded-lg px-3 py-2">
+                        <option value="Pelanggan salah pesan menu">Pelanggan salah pesan menu</option>
+                        <option value="Bahan baku mendadak habis">Bahan baku mendadak habis</option>
+                        <option value="Pembayaran QRIS tidak masuk/batal">Pembayaran QRIS tidak masuk/batal</option>
+                        <option value="Pesanan ganda (duplikat input)">Pesanan ganda (duplikat input)</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white py-2.5 rounded-xl font-bold">
+                    Konfirmasi Pembatalan & Kembalikan Stok
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
